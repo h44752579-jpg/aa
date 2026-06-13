@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>에어로겔 단열 시뮬레이터 - Toss Bank Style</title>
+    <!-- Pretendard Premium Korean Font -->
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" />
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="tds-dark-theme">
+    <div class="tds-app-layout">
+        <!-- Top App Bar -->
+        <header class="tds-app-bar">
+            <div class="tds-app-bar-content">
+                <div class="tds-brand">
+                    <span class="tds-logo-dot"></span>
+                    <h1>에어로겔 단열 시뮬레이션</h1>
+                </div>
+                <div class="tds-app-status">
+                    <span class="tds-badge badge-blue" id="structure-state">격자 구조: 에어로겔 (다공성)</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Workspace -->
+        <main class="tds-grid">
+            
+            <!-- Left Panel: Interactive Micro Simulation (Canvas) -->
+            <section class="tds-card tds-sim-card">
+                <div class="tds-card-header">
+                    <h2 class="tds-card-title">실시간 분자 나노 구조 뷰</h2>
+                    <p class="tds-card-subtitle">기공률 변화에 따른 규소 공유 결합과 분자 상호작용</p>
+                </div>
+                
+                <div class="tds-canvas-wrapper">
+                    <canvas id="microCanvas"></canvas>
+                    
+                    <!-- Legends inside Canvas wrapper -->
+                    <div class="tds-legend">
+                        <div class="tds-legend-item"><span class="legend-dot silicon"></span> 규소(Si) 원자</div>
+                        <div class="tds-legend-item"><span class="legend-dot oxygen"></span> 산소(O) 결합</div>
+                        <div class="tds-legend-item"><span class="legend-dot air"></span> 공기 분자</div>
+                        <div class="tds-legend-item"><span class="legend-dot heat"></span> 열진동</div>
+                    </div>
+
+                    <!-- Kn Badge -->
+                    <div class="tds-kn-badge" id="knudsen-badge">
+                        크누센 수 (Kn) = <strong>3.50</strong>
+                    </div>
+                </div>
+
+                <div class="tds-sim-explanation">
+                    <div class="explanation-icon">
+                        <i class="fa-solid fa-circle-info"></i>
+                    </div>
+                    <p id="micro-desc">에어로겔의 나노 기공 크기(평균 20nm)는 공기 분자의 평균 자유 행로(70nm)보다 작아 공기 간의 충돌과 대류를 억제합니다.</p>
+                </div>
+            </section>
+
+            <!-- Right Panel: Controls & Gauges -->
+            <section class="tds-side-panel">
+                
+                <!-- Mission Controller Card -->
+                <div class="tds-card tds-mission-card">
+                    <div class="tds-card-header">
+                        <h2 class="tds-card-title">단열 설계 미션</h2>
+                    </div>
+
+                    <!-- Tossbank style Segmented Tabs -->
+                    <div class="tds-segmented-control">
+                        <button class="tds-tab-btn active" id="btn-stage-1">Stage 1: 혹한</button>
+                        <button class="tds-tab-btn" id="btn-stage-2">Stage 2: 폭염</button>
+                        <button class="tds-tab-btn" id="btn-stage-3">Stage 3: 24h 사이클</button>
+                    </div>
+
+                    <div class="tds-mission-info">
+                        <h3 id="mission-title">Stage 1: 영하 20°C 겨울철 난방 지키기</h3>
+                        <p id="mission-desc">외부 온도 영하 20°C의 극단적 상황입니다. 에어로겔의 기공률과 두께를 설계하여, 패시브 하우스의 U-value 기준(&le; 0.15 W/m²·K)을 충족하고 실내 난방 사용 전력량을 15 kWh/㎡ 이하로 줄이십시오!</p>
+                        
+                        <div class="tds-target-grid">
+                            <div class="tds-target-cell">
+                                <span class="cell-label">외기 온도</span>
+                                <span class="cell-value" id="ext-temp-val">-20.0 °C</span>
+                            </div>
+                            <div class="tds-target-cell">
+                                <span class="cell-label">실내 목표</span>
+                                <span class="cell-value text-blue">20.0 °C 유지</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sliders Card -->
+                <div class="tds-card tds-control-card">
+                    <div class="tds-card-header">
+                        <h2 class="tds-card-title">단열재 제어 변수</h2>
+                    </div>
+
+                    <div class="tds-control-list">
+                        <!-- Slider 1: Porosity -->
+                        <div class="tds-slider-field">
+                            <div class="tds-field-header">
+                                <label for="slider-porosity">에어로겔 기공률</label>
+                                <span class="tds-field-value"><strong id="val-porosity">95.0</strong> %</span>
+                            </div>
+                            <div class="tds-slider-wrapper">
+                                <input type="range" id="slider-porosity" min="0" max="99.9" step="0.5" value="95">
+                            </div>
+                            <div class="tds-slider-ticks">
+                                <span>0% (결정)</span>
+                                <span>50%</span>
+                                <span>95% (최적)</span>
+                                <span>99.9% (구조한계)</span>
+                            </div>
+                        </div>
+
+                        <!-- Slider 2: Thickness -->
+                        <div class="tds-slider-field">
+                            <div class="tds-field-header">
+                                <label for="slider-thickness">단열재 두께</label>
+                                <span class="tds-field-value"><strong id="val-thickness">25</strong> mm</span>
+                            </div>
+                            <div class="tds-slider-wrapper">
+                                <input type="range" id="slider-thickness" min="5" max="100" step="1" value="25">
+                            </div>
+                            <div class="tds-slider-ticks">
+                                <span>5 mm</span>
+                                <span>25 mm</span>
+                                <span>50 mm</span>
+                                <span>100 mm</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Gauges Card -->
+                <div class="tds-card tds-gauges-card">
+                    <div class="tds-card-header">
+                        <h2 class="tds-card-title">설계 성능 지표</h2>
+                    </div>
+
+                    <div class="tds-gauges-list">
+                        <!-- Gauge 1: Temp -->
+                        <div class="tds-gauge-row">
+                            <div class="gauge-meta">
+                                <span class="gauge-label">실내 온도</span>
+                                <span class="gauge-status badge-green" id="temp-status">적정 온도</span>
+                            </div>
+                            <div class="gauge-progress-container">
+                                <div class="gauge-progress-bar-wrapper">
+                                    <div class="gauge-progress-bar bg-blue" id="temp-bar" style="width: 50%;"></div>
+                                </div>
+                                <span class="gauge-value" id="gauge-temp">20.0 °C</span>
+                            </div>
+                        </div>
+
+                        <!-- Gauge 2: Energy -->
+                        <div class="tds-gauge-row">
+                            <div class="gauge-meta">
+                                <span class="gauge-label">누적 에너지 사용량</span>
+                                <span class="gauge-status badge-green" id="power-status">기준 통과</span>
+                            </div>
+                            <div class="gauge-progress-container">
+                                <div class="gauge-progress-bar-wrapper">
+                                    <div class="gauge-progress-bar bg-green" id="power-bar" style="width: 27%;"></div>
+                                </div>
+                                <span class="gauge-value" id="gauge-power">8.2 kWh/㎡</span>
+                            </div>
+                        </div>
+
+                        <!-- Gauge 3: U-value -->
+                        <div class="tds-gauge-row">
+                            <div class="gauge-meta">
+                                <span class="gauge-label">외벽 열관류율 (U-value)</span>
+                                <span class="gauge-status badge-green" id="uvalue-status">기준 통과</span>
+                            </div>
+                            <div class="gauge-progress-container">
+                                <div class="gauge-progress-bar-wrapper">
+                                    <div class="gauge-progress-bar bg-cyan" id="uvalue-bar" style="width: 30%;"></div>
+                                </div>
+                                <span class="gauge-value" id="gauge-uvalue">0.124 W/m²·K</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Actions -->
+                <div class="tds-action-buttons">
+                    <button class="tds-btn tds-btn-primary" id="btn-run-sim">시뮬레이션 시작</button>
+                    <button class="tds-btn tds-btn-secondary" id="btn-reset">초기화</button>
+                </div>
+            </section>
+        </main>
+
+        <!-- Chemistry Deep Analysis -->
+        <section class="tds-card tds-theory-card">
+            <div class="tds-card-header">
+                <h2 class="tds-card-title">에어로겔 화학 구조 및 단열 메커니즘</h2>
+                <p class="tds-card-subtitle">공유 결정 그물망과 나노 기공의 열역학적 억제 효과</p>
+            </div>
+            
+            <div class="tds-theory-grid">
+                <div class="tds-theory-item">
+                    <span class="theory-num">01</span>
+                    <h3>SiO₂ 그물망과 고체 전도 차단</h3>
+                    <p>에어로겔은 이산화규소($\text{SiO}_2$)의 공유 결정 결합 구조로 정교한 3차원 네트워크를 이룹니다. 기공률이 90% 이상으로 극대화되면 고체 경로가 극도로 얇고 복잡하게(High Tortuosity) 뒤엉켜 고온 격자의 열 진동 전파(Solid Conduction)를 완벽히 차단합니다.</p>
+                </div>
+                <div class="tds-theory-item">
+                    <span class="theory-num">02</span>
+                    <h3>나노 기공과 크누센 효과</h3>
+                    <p>에어로겔 기공의 평균 크기(20nm 내외)는 공기 분자의 평균 자유 행로(70nm)보다 훨씬 작습니다. 이 구조적 특성으로 인해 기공 속에 포획된 공기 분자들은 다른 기체 분자와 충돌하기 전에 나노 격자벽에 먼저 무수히 충돌하여 운동에너지를 소실합니다. 즉, 기체의 대류와 전도가 동시에 억제됩니다.</p>
+                </div>
+                <div class="tds-theory-item">
+                    <span class="theory-num">03</span>
+                    <h3>친환경 제어 에너지 세이빙</h3>
+                    <p>기존 스티로폼과 같은 단열재는 외벽 단열 성능을 채우기 위해 최소 150mm 이상의 두께를 필요로 했으나, 고기공률 에어로겔을 사용하면 단 25mm의 두께만으로도 패시브 하우스 기준(열관류율 0.15 W/m²·K 이하)을 가뿐히 만족하여 최첨단 친환경 제로에너지 슬림 빌딩 설계가 가능해집니다.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tossbank style Modal Dialog -->
+        <div class="tds-modal-overlay" id="mission-modal">
+            <div class="tds-modal">
+                <div class="tds-modal-header">
+                    <div class="tds-modal-badge"><i class="fa-solid fa-check"></i></div>
+                    <h2 class="tds-modal-title" id="modal-title">미션 완료!</h2>
+                    <p class="tds-modal-message" id="modal-message">성공적으로 패시브 하우스 단열 기준을 충족했습니다.</p>
+                </div>
+                
+                <div class="tds-modal-stats">
+                    <div class="tds-stat-row">
+                        <span class="stat-label">외벽 U-value</span>
+                        <strong class="stat-value text-blue" id="modal-uvalue">0.12 W/m²·K</strong>
+                    </div>
+                    <div class="tds-stat-row">
+                        <span class="stat-label">난방 에너지</span>
+                        <strong class="stat-value text-green" id="modal-energy">8.2 kWh/㎡</strong>
+                    </div>
+                </div>
+
+                <div class="tds-modal-actions">
+                    <button class="tds-btn tds-btn-primary tds-btn-block" id="btn-next-stage">다음 미션 진행하기</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- JavaScript -->
+    <script src="app.js"></script>
+</body>
+</html>
